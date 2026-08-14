@@ -7,9 +7,9 @@ const NotifChannel = registerPlugin('NotifChannel');
 const NOTIF_DONE_ID = 2;
 const CHANNEL_ONGOING = 'rest-timer';
 // Bumped id: channel sound/importance is immutable once created on a device,
-// so a fresh id is the only way to shed the old noisy default for testers
-// who already installed a build with the old channel.
-const CHANNEL_ALERT = 'rest-timer-alert-v2';
+// so a fresh id is the only way to pick up the switch to the real alarm
+// sound for testers who already installed an earlier build's channel.
+const CHANNEL_ALERT = 'rest-timer-alert-v3';
 
 const fmt = (x) => { const r = Math.round(x * 10) / 10; return (Number.isInteger(r) ? r : r.toFixed(1)).toString(); };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, s % 60)).padStart(2, '0');
@@ -25,6 +25,7 @@ const TABS = [
   { id: 'session', label: 'Session', d: 'M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V192Zm32-24H208V88h16v80Z' },
   { id: 'week', label: 'Block', d: 'M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z' },
   { id: 'setup', label: 'Setup', d: 'M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,126.16Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-5.86,5.86,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23L138.16,201.6a8,8,0,0,0-5-1.74h-.24a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.89,215.8a91.57,91.57,0,0,1-15-6.23L83.35,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-5.86-5.86,8,8,0,0,0-5.1-2.64L47.17,170.9a91.32,91.32,0,0,1-6.23-15L55.13,138.2a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.94,100.83a91.57,91.57,0,0,1,6.23-15L69.75,83.35a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,5.86-5.86A8,8,0,0,0,83.35,69.7L85.86,47.12a91.32,91.32,0,0,1,15-6.23L118.6,55.13a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L156,40.94a91.57,91.57,0,0,1,15,6.23l2.55,22.58a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,5.86,5.86,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15Z' },
+  { id: 'calc', label: '1RM', d: 'M72,12 L184,12 A20,20 0 0 1 204,32 L204,224 A20,20 0 0 1 184,244 L72,244 A20,20 0 0 1 52,224 L52,32 A20,20 0 0 1 72,12 Z M74,22 A12,12 0 0 0 62,34 L62,222 A12,12 0 0 0 74,234 L182,234 A12,12 0 0 0 194,222 L194,34 A12,12 0 0 0 182,22 Z M79,34 L177,34 A6,6 0 0 1 183,40 L183,72 A6,6 0 0 1 177,78 L79,78 A6,6 0 0 1 73,72 L73,40 A6,6 0 0 1 79,34 Z M79,96 L95,96 A6,6 0 0 1 101,102 L101,138 A6,6 0 0 1 95,144 L79,144 A6,6 0 0 1 73,138 L73,102 A6,6 0 0 1 79,96 Z M120,96 L136,96 A6,6 0 0 1 142,102 L142,138 A6,6 0 0 1 136,144 L120,144 A6,6 0 0 1 114,138 L114,102 A6,6 0 0 1 120,96 Z M161,96 L177,96 A6,6 0 0 1 183,102 L183,138 A6,6 0 0 1 177,144 L161,144 A6,6 0 0 1 155,138 L155,102 A6,6 0 0 1 161,96 Z M79,174 L95,174 A6,6 0 0 1 101,180 L101,216 A6,6 0 0 1 95,222 L79,222 A6,6 0 0 1 73,216 L73,180 A6,6 0 0 1 79,174 Z M120,174 L136,174 A6,6 0 0 1 142,180 L142,216 A6,6 0 0 1 136,222 L120,222 A6,6 0 0 1 114,216 L114,180 A6,6 0 0 1 120,174 Z M161,174 L177,174 A6,6 0 0 1 183,180 L183,216 A6,6 0 0 1 177,222 L161,222 A6,6 0 0 1 155,216 L155,180 A6,6 0 0 1 161,174 Z' },
 ];
 
 const WEEKDAYS = [
@@ -39,7 +40,7 @@ const WEEKDAYS = [
 
 const RESET = { cur: 0, phase: 'work', restLeft: 0, restTotal: 0, restPaused: false };
 const STORE_KEY = 'streetlifting.v2';
-const SAVED = ['week', 'body', 'mode', 'bw', 'maxes', 'fiveRM', 'weeks', 'rest', 'rdl', 'backoff', 'round', 'names', 'cur'];
+const SAVED = ['week', 'body', 'mode', 'bw', 'maxes', 'fiveRM', 'weeks', 'rest', 'rdl', 'backoff', 'round', 'names', 'cur', 'calc'];
 const ON = { bg: 'color-mix(in srgb, var(--color-accent) 14%, transparent)', border: 'var(--color-accent)', fg: 'var(--color-accent-300)' };
 const OFF = { bg: 'transparent', border: 'var(--color-neutral-800)', fg: 'var(--color-neutral-500)' };
 
@@ -51,6 +52,7 @@ const DEFAULT_STATE = {
   rest: { super: 90, squat: 180, rdl: 180 },
   rdl: { weight: 185, sets: 2, reps: 10 },
   backoff: 2, round: 0.5,
+  calc: { chinAdded: 0, chinReps: 5, dipAdded: 0, dipReps: 5, squatWeight: 135, squatReps: 5 },
   names: { dip: 'Dip', chin: 'Close Chinup', squat: 'Squat' }, editName: null, nameDraft: '',
   cur: 0, phase: 'work', restLeft: 0, restTotal: 0, restPaused: false,
 };
@@ -158,10 +160,10 @@ export default function App() {
     (async () => {
       try {
         await LocalNotifications.createChannel({ id: CHANNEL_ONGOING, name: 'Rest timer progress', importance: 2, visibility: 1 });
-        // Silent by default — Android channels can't have their sound changed
-        // from code once created, so we don't bake in a default sound at all.
-        // The "Choose notification sound" link opens Android's own picker.
-        await NotifChannel.createSilentChannel({ id: CHANNEL_ALERT, name: 'Rest timer complete', importance: 4, vibration: true });
+        // Rings with the phone's actual default ALARM sound over the alarm
+        // audio stream — same as the native Clock/Timer app — rather than a
+        // generic notification chime.
+        await NotifChannel.createAlarmChannel({ id: CHANNEL_ALERT, name: 'Rest timer complete', importance: 4, vibration: true });
         const res = await LocalNotifications.checkPermissions();
         setNotifPerm(res.display);
       } catch (e) { /* unsupported (e.g. web preview) */ }
@@ -306,7 +308,7 @@ export default function App() {
   const bodyName = s.body === 'upper' ? 'Upper' : 'Lower';
   const modeName = s.mode === 'volume' ? 'Volume' : 'Intensity';
 
-  const headTitle = s.tab === 'session' ? bodyName + ' — ' + modeName + ' day' : s.tab === 'week' ? 'Block' : 'Setup';
+  const headTitle = s.tab === 'session' ? bodyName + ' — ' + modeName + ' day' : s.tab === 'week' ? 'Block' : s.tab === 'calc' ? '1RM Calculator' : 'Setup';
   const headSub = 'Week ' + s.week + ' · ' + schemeFull(s.week);
 
   const weekPills = [1, 2, 3].map((n) => ({ name: 'Week ' + n, scheme: scheme(n), ...chip(s.week === n), tap: () => setS((p) => ({ ...p, week: n, ...RESET })) }));
@@ -392,6 +394,23 @@ export default function App() {
   });
 
   const roundOpts = [0.5, 1, 2.5].map((v) => ({ label: v + ' lb', ...chip(s.round === v), tap: () => patch({ round: v }) }));
+
+  // Epley formula: 1RM = weight × (1 + reps/30)
+  const oneRM = (weight, reps) => weight * (1 + reps / 30);
+  const calcSections = [
+    { title: 'Chin-ups', result: fmt(oneRM(s.bw + s.calc.chinAdded, s.calc.chinReps)) + ' lb', rows: [
+        editRow('Added weight', 'Plus bodyweight ' + fmt(s.bw) + ' lb', 'calc.chinAdded', -200, 400, 2.5),
+        editRow('Reps', '', 'calc.chinReps', 1, 30, 1),
+      ] },
+    { title: 'Dips', result: fmt(oneRM(s.bw + s.calc.dipAdded, s.calc.dipReps)) + ' lb', rows: [
+        editRow('Added weight', 'Plus bodyweight ' + fmt(s.bw) + ' lb', 'calc.dipAdded', -200, 400, 2.5),
+        editRow('Reps', '', 'calc.dipReps', 1, 30, 1),
+      ] },
+    { title: 'Squats', result: fmt(oneRM(s.calc.squatWeight, s.calc.squatReps)) + ' lb', rows: [
+        editRow('Barbell weight', '', 'calc.squatWeight', 0, 900, 5),
+        editRow('Reps', '', 'calc.squatReps', 1, 30, 1),
+      ] },
+  ];
 
   const stepBtn = (label, onClick) => (
     <button onClick={onClick} style={{ width: 36, height: 36, flex: 'none', borderRadius: 10, border: '1px solid var(--color-neutral-800)', background: 'transparent', color: 'var(--color-text)', font: '400 18px/1 var(--font-heading)', cursor: 'pointer' }}>{label}</button>
@@ -615,6 +634,32 @@ export default function App() {
               <span style={{ flex: 1, fontSize: 11.5, lineHeight: 1.5, color: 'var(--color-neutral-500)' }}>Everything here saves on this device and survives closing the app.</span>
               <button onClick={resetDefaults} style={{ flex: 'none', padding: '8px 12px', borderRadius: 9, border: '1px solid var(--color-neutral-800)', background: 'transparent', color: 'var(--color-neutral-400)', font: '500 11.5px var(--font-heading)', cursor: 'pointer' }}>Reset</button>
             </div>
+          </div>
+        )}
+
+        {s.tab === 'calc' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {calcSections.map((g, gi) => (
+              <div key={gi} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>{g.title}</span>
+                {g.rows.map((r, ri) => (
+                  <div key={ri} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: 14, fontWeight: 500 }}>{r.label}</span>
+                      <span style={{ display: 'block', fontSize: 10.5, color: 'var(--color-neutral-600)', marginTop: 2 }}>{r.sub}</span>
+                    </span>
+                    <button onClick={r.dec} style={{ width: 36, height: 36, flex: 'none', borderRadius: 10, border: '1px solid var(--color-neutral-800)', background: 'transparent', color: 'var(--color-text)', font: '400 18px/1 var(--font-heading)', cursor: 'pointer' }}>−</button>
+                    <input className="input" type="text" inputMode="decimal" value={r.raw} onChange={r.onChange} onBlur={r.onBlur} onKeyDown={r.onKey} style={{ width: 74, textAlign: 'center', font: '600 16px var(--font-heading)', fontVariantNumeric: 'tabular-nums', padding: '7px 4px', background: 'color-mix(in srgb, var(--color-text) 5%, transparent)' }} />
+                    <button onClick={r.inc} style={{ width: 36, height: 36, flex: 'none', borderRadius: 10, border: '1px solid var(--color-neutral-800)', background: 'transparent', color: 'var(--color-text)', font: '400 18px/1 var(--font-heading)', cursor: 'pointer' }}>+</button>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 15px', borderRadius: 14, background: 'color-mix(in srgb, var(--color-accent) 7%, transparent)', boxShadow: 'var(--shadow-sm)' }}>
+                  <span style={{ flex: 1, fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Estimated 1RM</span>
+                  <span style={{ font: '600 26px/1 var(--font-heading)', letterSpacing: '-.02em', color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{g.result}</span>
+                </div>
+              </div>
+            ))}
+            <span style={{ fontSize: 10.5, lineHeight: 1.6, color: 'var(--color-neutral-600)' }}>Epley formula: weight × (1 + reps ÷ 30). Chin-ups and dips use bodyweight plus added weight; squats use barbell weight.</span>
           </div>
         )}
       </div>

@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
@@ -18,8 +21,11 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-// Creates the rest-timer-complete notification channel with no sound baked in,
-// and posts/updates the ongoing rest-timer notification natively so it can use
+// Creates the rest-timer-complete notification channel wired to the device's
+// actual default ALARM sound (not notification sound) over the alarm audio
+// stream, so it rings like the phone's own Clock/Timer app rather than a
+// generic notification chime. Also posts/updates the ongoing rest-timer
+// notification natively so it can use
 // Android's chronometer view: the system ticks the displayed countdown itself
 // (no repeated notify() calls, so no re-popping), we only post once per real
 // state change (start/pause/resume/reset).
@@ -57,7 +63,7 @@ public class NotifChannelPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void createSilentChannel(PluginCall call) {
+    public void createAlarmChannel(PluginCall call) {
         String id = call.getString("id");
         String name = call.getString("name");
         String description = call.getString("description", "");
@@ -72,9 +78,22 @@ public class NotifChannelPlugin extends Plugin {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(id, name, importance);
             channel.setDescription(description);
-            channel.setSound(null, null);
             channel.enableVibration(vibration);
-            NotificationManager manager = getContext().getSystemService(NotificationManager.class);
+
+            Context ctx = getContext();
+            Uri alarmSound = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_ALARM);
+            if (alarmSound == null) {
+                alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            }
+            if (alarmSound != null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .build();
+                channel.setSound(alarmSound, attrs);
+            }
+
+            NotificationManager manager = ctx.getSystemService(NotificationManager.class);
             manager.createNotificationChannel(channel);
         }
         call.resolve();
