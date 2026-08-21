@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.3.0] - 2026-08-14
+
+### Changed
+- Session tab's bodyweight is now tap-to-edit (type a value directly) and its
+  +/− steppers now move in 0.5 lb increments (was 0.2 lb).
+
+### Added
+- The 1RM Calculator now has its own bodyweight field, independent from the
+  Session tab's weigh-in, used for the Dip and Close Chinup rows so you can
+  test hypothetical numbers without touching your logged bodyweight.
+
 ## [1.2.0] - 2026-08-14
 
 ### Changed

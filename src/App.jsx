@@ -30,7 +30,7 @@ const DEFAULT_STATE = {
   rest: { super: 90, squat: 180, rdl: 180 },
   rdl: { weight: 185, sets: 2, reps: 10 },
   backoff: 2, round: 0.5,
-  calc: { dip: { w: '', r: '' }, chin: { w: '', r: '' }, squat: { w: '', r: '' } },
+  calc: { bw: '', dip: { w: '', r: '' }, chin: { w: '', r: '' }, squat: { w: '', r: '' } },
   names: { dip: 'Dip', chin: 'Close Chinup', squat: 'Squat' }, editName: null, nameDraft: '',
   cur: 0,
 };
@@ -71,6 +71,7 @@ export default function App() {
     return { ...prev, weeks, ...RESET };
   });
   const calcChange = (id, field, val) => setS((prev) => ({ ...prev, calc: { ...prev.calc, [id]: { ...prev.calc[id], [field]: val } } }));
+  const calcBwChange = (e) => setS((prev) => ({ ...prev, calc: { ...prev.calc, bw: e.target.value } }));
 
   const lname = (id) => s.names[id];
 
@@ -275,10 +276,11 @@ export default function App() {
   const roundOpts = [0.5, 1, 2.5].map((v) => ({ label: v + ' lb', ...chip(s.round === v), tap: () => patch({ round: v }) }));
 
   // Epley formula: 1RM = weight × (1 + reps/30)
+  const calcBw = parseFloat(s.calc.bw);
   const calcRows = LIFTS.map((l) => {
     const c = s.calc[l.id] || { w: '', r: '' };
     const wv = parseFloat(c.w), rv = parseFloat(c.r);
-    const totalLifted = l.bwBased ? (isNaN(wv) ? NaN : s.bw + wv) : wv;
+    const totalLifted = l.bwBased ? (isNaN(wv) || isNaN(calcBw) ? NaN : calcBw + wv) : wv;
     const valid = !isNaN(totalLifted) && totalLifted > 0 && rv > 0 && rv < 30;
     const oneRM = valid ? roundTo(totalLifted * (1 + rv / 30), s.round) : null;
     return {
@@ -292,6 +294,8 @@ export default function App() {
       applyTap: () => { if (oneRM != null) setPath('maxes.' + l.id, oneRM); },
     };
   });
+
+  const bwEdit = editRow('', '', 'bw', 80, 400, 0.5);
 
   const stepBtn = (label, onClick) => (
     <button onClick={onClick} style={{ width: 36, height: 36, flex: 'none', borderRadius: 10, border: '1px solid var(--color-neutral-800)', background: 'transparent', color: 'var(--color-text)', font: '400 18px/1 var(--font-heading)', cursor: 'pointer' }}>{label}</button>
@@ -331,12 +335,15 @@ export default function App() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Morning weigh-in</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
-                  <span style={{ font: '600 28px/1 var(--font-heading)', letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums' }}>{fmt(s.bw)}</span>
+                  <input
+                    type="text" inputMode="decimal" value={bwEdit.raw} onChange={bwEdit.onChange} onBlur={bwEdit.onBlur} onKeyDown={bwEdit.onKey}
+                    style={{ width: 90, font: '600 28px/1 var(--font-heading)', letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', background: 'transparent', border: 0, color: 'var(--color-text)', padding: 0 }}
+                  />
                   <span style={{ fontSize: 11, color: 'var(--color-neutral-600)' }}>lb</span>
                 </div>
               </div>
-              {stepBtn('−', () => bump('bw', -0.2, 80, 400))}
-              {stepBtn('+', () => bump('bw', 0.2, 80, 400))}
+              {stepBtn('−', bwEdit.dec)}
+              {stepBtn('+', bwEdit.inc)}
             </div>
 
             <div style={{ display: 'flex', gap: 7 }}>
@@ -416,6 +423,11 @@ export default function App() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span style={{ fontSize: 10, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-neutral-600)' }}>1RM calculator · Epley formula</span>
+              <div style={{ padding: 13, borderRadius: 12, background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span style={{ font: '500 14.5px var(--font-heading)' }}>Bodyweight</span>
+                <span style={{ fontSize: 10, color: 'var(--color-neutral-600)' }}>Used for Dip and Close Chinup below — separate from the Session tab's weigh-in</span>
+                <input className="input" type="text" inputMode="decimal" value={s.calc.bw} onChange={calcBwChange} placeholder="lb" style={{ width: '100%' }} />
+              </div>
               {calcRows.map((c, i) => (
                 <div key={i} style={{ padding: 13, borderRadius: 12, background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: 11 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
